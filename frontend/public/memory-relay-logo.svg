@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="mraiTitle mraiDesc">
+  <title id="mraiTitle">Memory Relay AI</title>
+  <desc id="mraiDesc">A glowing neural memory core relaying data between six autonomous AI agent nodes</desc>
+  <defs>
+    <linearGradient id="mraiBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0A1022"/>
+      <stop offset="0.55" stop-color="#0E1630"/>
+      <stop offset="1" stop-color="#151038"/>
+    </linearGradient>
+    <linearGradient id="mraiLink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.5" stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <linearGradient id="mraiRing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0.7"/>
+    </linearGradient>
+    <radialGradient id="mraiCore" cx="0.35" cy="0.3" r="0.95">
+      <stop offset="0" stop-color="#A5F3FC"/>
+      <stop offset="0.35" stop-color="#38BDF8"/>
+      <stop offset="0.75" stop-color="#6366F1"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </radialGradient>
+    <radialGradient id="mraiHalo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.5"/>
+      <stop offset="0.55" stop-color="#6366F1" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mraiTintA" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mraiTintB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#8B5CF6" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="mraiGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- dark app-icon background -->
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#mraiBg)"/>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="none" stroke="#22D3EE" stroke-opacity="0.22" stroke-width="3"/>
+  <ellipse cx="150" cy="140" rx="170" ry="150" fill="url(#mraiTintA)"/>
+  <ellipse cx="380" cy="390" rx="180" ry="160" fill="url(#mraiTintB)"/>
+
+  <!-- relay orbit -->
+  <circle cx="256" cy="256" r="170" fill="none" stroke="url(#mraiRing)" stroke-width="2" stroke-dasharray="3 12" stroke-linecap="round" opacity="0.85"/>
+
+  <!-- relay links: memory core -> agent nodes -->
+  <g stroke="url(#mraiLink)" stroke-width="4" stroke-linecap="round" opacity="0.85">
+    <line x1="256" y1="256" x2="256" y2="86"/>
+    <line x1="256" y1="256" x2="403" y2="171"/>
+    <line x1="256" y1="256" x2="403" y2="341"/>
+    <line x1="256" y1="256" x2="256" y2="426"/>
+    <line x1="256" y1="256" x2="109" y2="341"/>
+    <line x1="256" y1="256" x2="109" y2="171"/>
+  </g>
+
+  <!-- data pulses in flight along the links -->
+  <g fill="#E0F2FE" opacity="0.95">
+    <circle cx="256" cy="151" r="6"/>
+    <circle cx="347" cy="203" r="6"/>
+    <circle cx="347" cy="309" r="6"/>
+    <circle cx="256" cy="361" r="6"/>
+    <circle cx="165" cy="309" r="6"/>
+    <circle cx="165" cy="203" r="6"/>
+  </g>
+
+  <!-- central memory core -->
+  <circle cx="256" cy="256" r="104" fill="url(#mraiHalo)"/>
+  <circle cx="256" cy="256" r="62" fill="url(#mraiCore)" filter="url(#mraiGlow)"/>
+  <circle cx="256" cy="256" r="46" fill="none" stroke="#E0F2FE" stroke-opacity="0.55" stroke-width="2"/>
+  <path d="M282 256 L269 278.5 L243 278.5 L230 256 L243 233.5 L269 233.5 Z" fill="none" stroke="#FFFFFF" stroke-opacity="0.75" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="9" fill="#FFFFFF"/>
+
+  <!-- autonomous agent nodes -->
+  <g fill="#0A1022" stroke="url(#mraiLink)" stroke-width="4">
+    <circle cx="256" cy="86" r="24"/>
+    <circle cx="403" cy="171" r="24"/>
+    <circle cx="403" cy="341" r="24"/>
+    <circle cx="256" cy="426" r="24"/>
+    <circle cx="109" cy="341" r="24"/>
+    <circle cx="109" cy="171" r="24"/>
+  </g>
+  <g>
+    <circle cx="256" cy="86" r="9" fill="#22D3EE"/>
+    <circle cx="403" cy="171" r="9" fill="#38BDF8"/>
+    <circle cx="403" cy="341" r="9" fill="#A78BFA"/>
+    <circle cx="256" cy="426" r="9" fill="#8B5CF6"/>
+    <circle cx="109" cy="341" r="9" fill="#6366F1"/>
+    <circle cx="109" cy="171" r="9" fill="#67E8F9"/>
+  </g>
+</svg>
