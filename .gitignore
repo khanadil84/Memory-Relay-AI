@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+
+backend/app/database/missions.db
+backend/data/autonomy_runs.json
