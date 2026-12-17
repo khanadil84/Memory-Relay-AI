@@ -1,9 +1,13 @@
-﻿import httpx
+﻿import os
+import httpx
 from pydantic import BaseModel, Field
 
 
 OLLAMA_URL = "http://127.0.0.1:11434"
-OLLAMA_MODEL = "llama3.2:1b"
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:1b")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+AI_PROVIDER = os.getenv("AI_PROVIDER", "auto").lower().strip()
 
 
 class PlanStep(BaseModel):
@@ -20,19 +24,53 @@ class MissionPlan(BaseModel):
 
 
 class OllamaService:
+    @property
+    def provider(self) -> str:
+        if AI_PROVIDER == "auto":
+            return "gemini" if GEMINI_API_KEY else "ollama"
+        return AI_PROVIDER
+
     async def health(self) -> dict:
+        if self.provider == "gemini":
+            if not GEMINI_API_KEY:
+                return {
+                    "provider": "Gemini",
+                    "model": GEMINI_MODEL,
+                    "connected": False,
+                    "model_available": False,
+                    "error": "GEMINI_API_KEY is not configured.",
+                }
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    response = await client.get(
+                        f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}",
+                        headers={"x-goog-api-key": GEMINI_API_KEY},
+                    )
+                    response.raise_for_status()
+                return {
+                    "provider": "Gemini",
+                    "model": GEMINI_MODEL,
+                    "connected": True,
+                    "model_available": True,
+                }
+            except httpx.HTTPError:
+                return {
+                    "provider": "Gemini",
+                    "model": GEMINI_MODEL,
+                    "connected": False,
+                    "model_available": False,
+                    "error": "Gemini health check failed. Check key and model.",
+                }
+
         try:
             async with httpx.AsyncClient(timeout=5.0) as client:
                 response = await client.get(f"{OLLAMA_URL}/api/tags")
                 response.raise_for_status()
                 models = response.json().get("models", [])
-
             available = any(
-                model.get("name") == OLLAMA_MODEL
-                or model.get("name", "").startswith("gemma3:270m")
+                model.get("name", "").split(":")[0] == OLLAMA_MODEL.split(":")[0]
                 for model in models
             )
-
             return {
                 "provider": "Ollama",
                 "model": OLLAMA_MODEL,
@@ -48,6 +86,98 @@ class OllamaService:
             }
 
     async def _chat(
+        self,
+        messages: list[dict],
+        num_predict: int,
+        temperature: float = 0.1,
+        json_mode: bool = True,
+    ) -> str:
+        if self.provider == "gemini":
+            return await self._gemini_chat(
+                messages, num_predict, temperature, json_mode
+            )
+        if self.provider == "ollama":
+            return await self._ollama_chat(
+                messages, num_predict, temperature, json_mode
+            )
+        raise RuntimeError("Unsupported AI_PROVIDER. Use auto, gemini or ollama.")
+
+    async def _gemini_chat(
+        self,
+        messages: list[dict],
+        num_predict: int,
+        temperature: float,
+        json_mode: bool,
+    ) -> str:
+        if not GEMINI_API_KEY:
+            raise RuntimeError("GEMINI_API_KEY is not configured.")
+
+        system_text = "\n".join(
+            item["content"] for item in messages if item["role"] == "system"
+        )
+        contents = [
+            {
+                "role": "model" if item["role"] == "assistant" else "user",
+                "parts": [{"text": item["content"]}],
+            }
+            for item in messages
+            if item["role"] != "system"
+        ]
+
+        payload = {
+            "contents": contents,
+            "generationConfig": {
+                "temperature": temperature,
+                "maxOutputTokens": num_predict,
+            },
+        }
+        if system_text:
+            payload["systemInstruction"] = {
+                "parts": [{"text": system_text}]
+            }
+        if json_mode:
+            payload["generationConfig"]["responseMimeType"] = "application/json"
+
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{GEMINI_MODEL}:generateContent"
+        )
+
+        try:
+            async with httpx.AsyncClient(timeout=90.0) as client:
+                response = await client.post(
+                    url,
+                    headers={
+                        "x-goog-api-key": GEMINI_API_KEY,
+                        "Content-Type": "application/json",
+                    },
+                    json=payload,
+                )
+                response.raise_for_status()
+                data = response.json()
+        except httpx.HTTPStatusError as exc:
+            raise RuntimeError(
+                f"Gemini API returned HTTP {exc.response.status_code}."
+            ) from exc
+        except httpx.TimeoutException as exc:
+            raise RuntimeError("Gemini API response timed out.") from exc
+        except httpx.HTTPError as exc:
+            raise RuntimeError("Gemini API request failed.") from exc
+
+        candidates = data.get("candidates", [])
+        if not candidates:
+            raise RuntimeError("Gemini returned no response candidates.")
+
+        parts = candidates[0].get("content", {}).get("parts", [])
+        result = "".join(
+            part.get("text", "") for part in parts
+        ).strip()
+
+        if not result:
+            raise RuntimeError("Gemini returned an empty result.")
+        return result
+
+    async def _ollama_chat(
         self,
         messages: list[dict],
         num_predict: int,
