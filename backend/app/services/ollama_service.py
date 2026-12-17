@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 
 OLLAMA_URL = "http://127.0.0.1:11434"
-OLLAMA_MODEL = "gemma3:270m"
+OLLAMA_MODEL = "llama3.2:1b"
 
 
 class PlanStep(BaseModel):
@@ -154,26 +154,39 @@ must use a memory tool when the task mentions memory or persistence.
         num_predict: int = 512,
     ) -> str:
         system = (
-            "You are the execution agent inside MEMORY RELAY AI. "
-            "You can only reason, draft, analyse and summarise text. "
-            "You cannot touch files, networks, servers, browsers or any other "
-            "system. Produce concrete, verifiable text output for the action. "
-            "Never claim you performed an external action."
-        )
-        user = f"Mission: {context}\n\nAction to perform: {action}"
-        if not context:
-            user = f"Action to perform: {action}"
-
-        content = await self._chat(
-            [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-            num_predict=num_predict,
-            json_mode=False,
+            "You are the text reasoning agent inside MEMORY RELAY AI. "
+            "Return a concise, useful text result for the requested action. "
+            "Never claim to have performed external actions."
         )
 
-        text = content.strip()
-        if not text:
-            raise RuntimeError("Ollama returned an empty result.")
-        return text
+        user = f"Mission context: {context}\n\nAction: {action}" if context else action
+
+        attempts = [
+            (user, num_predict),
+            (
+                "Provide a short, direct text result for this action: "
+                + action[:1200],
+                256,
+            ),
+        ]
+
+        last_error = "Ollama returned an empty result."
+        for prompt, token_limit in attempts:
+            try:
+                content = await self._chat(
+                    [
+                        {"role": "system", "content": system},
+                        {"role": "user", "content": prompt},
+                    ],
+                    num_predict=token_limit,
+                    temperature=0.0,
+                    json_mode=False,
+                )
+                result = content.strip()
+                if result:
+                    return result
+                last_error = "Ollama returned an empty result after retry."
+            except RuntimeError as exc:
+                last_error = str(exc)
+
+        raise RuntimeError(last_error)
